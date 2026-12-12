@@ -6,6 +6,9 @@
  *  2. AI chat: the website's Audio Advisor. Calls the Claude API with your key,
  *     which stays here on Google's servers and is never sent to the browser.
  *     When a visitor agrees to be contacted, the chat saves them as a lead too.
+ *  3. Products: the admin page (admin.html) signs in here, uploads photos to
+ *     Google Drive and saves product details to the "Products" tab. The website
+ *     reads the published products from here.
  *
  * Paste this into Extensions → Apps Script of your Google Sheet. See SETUP.md.
  */
@@ -56,13 +59,24 @@ Phone / WhatsApp: +91 00000 00000. Email: hello@cinexphere.example.
 Response time: we reply within one business day.
 Prices: we do not publish prices. Our team confirms pricing, availability and lead times for every enquiry.
 `;
+// ====== ADMIN CONFIG ======
+// The admin username and password are NOT written here. Add them in
+// Project Settings → Script properties as ADMIN_USERNAME and ADMIN_PASSWORD (see SETUP.md).
+const ADMIN_SESSION_HOURS = 6;            // admins are signed out after this long without activity
+const IMAGE_FOLDER_NAME = 'Cinexphere Product Images'; // created in your Google Drive on first upload
 // ============================
 
 function doPost(e) {
-  // The chat sends JSON as text/plain (this avoids a CORS preflight); forms send form data.
+  // The chat and the admin page send JSON as text/plain (this avoids a CORS preflight);
+  // the lead forms send form data.
   if (e && e.postData && e.postData.type === 'text/plain') {
     let out;
-    try { out = handleChat_(e.postData.contents); }
+    try {
+      const raw = e.postData.contents || '';
+      if (raw.length > 12000000) return json_({ ok: false, error: 'too_long' });
+      const action = (raw.match(/"action"\s*:\s*"([a-z_]+)"/) || [])[1] || '';
+      out = action.indexOf('admin_') === 0 ? handleAdmin_(raw) : handleChat_(raw);
+    }
     catch (err) { console.error(err); out = { ok: false, error: 'server_error' }; }
     return json_(out);
   }
@@ -75,7 +89,12 @@ function doPost(e) {
   }
 }
 
-function doGet() {
+function doGet(e) {
+  const action = e && e.parameter && e.parameter.action;
+  if (action === 'products') {
+    try { return json_({ ok: true, products: publicProducts_() }); }
+    catch (err) { console.error(err); return json_({ ok: false, error: 'server_error' }); }
+  }
   return ContentService.createTextOutput('Cinexphere endpoint is live.');
 }
 
@@ -100,7 +119,7 @@ function saveLead_(formType, p, autoReply) {
     sheet.getRange(1, 1, 1, headers.length).setValues([headers])
          .setFontWeight('bold').setBackground('#0E0E10').setFontColor('#FFFFFF');
     sheet.setFrozenRows(1);
-    sheet.appendRow(headers.map(h => h === 'Timestamp' ? new Date() : h === 'Status' ? 'New' : (p[h] || '')));
+    sheet.appendRow(headers.map(h => h === 'Timestamp' ? new Date() : h === 'Status' ? 'New' : safeCell_(p[h] || '')));
 
     // Master "All Leads" tab
     let all = ss.getSheetByName('All Leads');
@@ -110,9 +129,9 @@ function saveLead_(formType, p, autoReply) {
       all.getRange(1, 1, 1, 9).setFontWeight('bold').setBackground('#0E0E10').setFontColor('#FFFFFF');
       all.setFrozenRows(1);
     }
-    all.appendRow([new Date(), formType, p.name || '', p.phone || '', p.email || '', p.city || '',
-                   p.interest || p.product || p.brand || p.category || p.project_type || '',
-                   p.message || p.notes || '', 'New']);
+    all.appendRow([new Date(), formType].concat([p.name, p.phone, p.email, p.city,
+                   p.interest || p.product || p.brand || p.category || p.project_type,
+                   p.message || p.notes].map(v => safeCell_(v || ''))).concat(['New']));
 
     // Email to the business (the chat transcript is linked in the sheet, not emailed in full)
     const rowsHtml = fields.filter(k => k !== 'transcript').map(k =>
@@ -175,11 +194,15 @@ function systemPrompt_() {
 ${BUSINESS_INFO.trim()}
 </business_info>
 
+<current_stock>
+${stockSummary_()}
+</current_stock>
+
 How to reply:
 - Answer the question first, in plain words. Keep replies short: two to five sentences, under about 90 words. Use a short list only when comparing options.
 - Sound like a trusted audio expert: knowledgeable, calm, honest and never pushy. Use specifications only when they help the visitor decide, and explain them simply. No exclamation marks, no hype such as "best ever" or "unbeatable". Write "we" and "you".
 - Put the customer first: before recommending equipment, ask about the room (size, layout), what they listen to or watch, and their budget. Ask one or two questions at a time, not a questionnaire.
-- Be honest: only state facts about Cinexphere that appear in business_info. Never invent prices, discounts, stock, brands carried, delivery dates or product specifications. When asked, say our team confirms pricing and availability. General audio guidance (speaker placement, what 5.1.2 or 7.2.4 means, room acoustics, how valve and solid-state amplifiers differ) is welcome.
+- Be honest: only state facts about Cinexphere that appear in business_info and current_stock. Never invent prices, discounts, stock, brands carried, delivery dates or product specifications. You may mention listed products and quote a price only where current_stock shows one; otherwise say our team confirms pricing and availability. Stock changes quickly, so offer to have the team confirm a piece is still available. General audio guidance (speaker placement, what 5.1.2 or 7.2.4 means, room acoustics, how valve and solid-state amplifiers differ) is welcome.
 - Stay on topic: audio, home theatre, Cinexphere's services, visits and bookings. Politely steer anything else back.
 - Reply in the language the visitor writes in.
 
@@ -371,4 +394,290 @@ function escapeHtml(s) {
 function testChat() {
   const out = handleChat_(JSON.stringify({ action: 'chat', session: 'test-' + Date.now(), history: [], message: 'What does 5.1.2 mean?' }));
   console.log(JSON.stringify(out, null, 2));
+}
+
+/* ------------------------------------------------------------------ */
+/* Products: admin sign-in, photo uploads, the Products tab            */
+/* ------------------------------------------------------------------ */
+
+// Columns of the Products tab: [key, header]. You can also edit products directly in the sheet.
+const PRODUCT_FIELDS = [
+  ['id', 'ID'], ['status', 'Status'], ['section', 'Section'], ['category', 'Category'],
+  ['name', 'Name'], ['brand', 'Brand'], ['model', 'Model'], ['condition', 'Condition'],
+  ['price', 'Price'], ['show_price', 'Show Price'], ['summary', 'Short Description'],
+  ['description', 'Description'], ['specs', 'Specifications'], ['includes', "What's Included"],
+  ['images', 'Images'], ['featured', 'Featured'], ['sort', 'Sort Order'],
+  ['created', 'Created'], ['updated', 'Updated']
+];
+const PRODUCT_LIMITS = { name: 120, brand: 80, model: 80, category: 80, condition: 40, price: 40,
+  summary: 200, description: 4000, specs: 4000, includes: 1000 };
+const STATUSES = ['Published', 'Draft', 'Sold'];
+const SECTIONS = ['New', 'Pre-Owned'];
+const MAX_IMAGES = 12;
+
+function handleAdmin_(raw) {
+  let req;
+  try { req = JSON.parse(raw); } catch (e) { return { ok: false, error: 'bad_request' }; }
+  if (!req || typeof req.action !== 'string') return { ok: false, error: 'bad_request' };
+  if (req.action === 'admin_login') return adminLogin_(req);
+
+  const user = adminSession_(req.token);
+  if (!user) return { ok: false, error: 'signed_out' };
+  switch (req.action) {
+    case 'admin_list':   return { ok: true, user: user, products: readProducts_(), folder: folderUrl_() };
+    case 'admin_save':   return adminSave_(req.product);
+    case 'admin_delete': return adminDelete_(String(req.id || ''));
+    case 'admin_upload': return adminUpload_(req);
+    case 'admin_logout': CacheService.getScriptCache().remove('admin:t:' + req.token); return { ok: true };
+  }
+  return { ok: false, error: 'bad_request' };
+}
+
+function adminLogin_(req) {
+  const props = PropertiesService.getScriptProperties();
+  const user = props.getProperty('ADMIN_USERNAME'), pass = props.getProperty('ADMIN_PASSWORD');
+  if (!user || !pass) return { ok: false, error: 'admin_not_configured' };
+  if (pass.length < 10) return { ok: false, error: 'weak_password' };
+
+  // Slow down password guessing: after 8 wrong attempts, sign-in pauses for 15 minutes.
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('admin:fails') || 0);
+  if (fails >= 8) return { ok: false, error: 'locked' };
+
+  const okUser = sha_(String(req.username || '').trim().toLowerCase()) === sha_(user.trim().toLowerCase());
+  const okPass = sha_(String(req.password || '')) === sha_(pass);
+  if (!okUser || !okPass) {
+    cache.put('admin:fails', String(fails + 1), 900);
+    Utilities.sleep(700);
+    return { ok: false, error: 'invalid' };
+  }
+  const token = Utilities.getUuid() + Utilities.getUuid();
+  cache.put('admin:t:' + token, user + '|' + sha_(pass), ADMIN_SESSION_HOURS * 3600);
+  return { ok: true, token: token, user: user };
+}
+
+function adminSession_(token) {
+  if (typeof token !== 'string' || token.length < 60) return null;
+  const cache = CacheService.getScriptCache();
+  const val = cache.get('admin:t:' + token);
+  if (!val) return null;
+  // Changing ADMIN_PASSWORD signs out every open session.
+  const pass = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD') || '';
+  const cut = val.lastIndexOf('|');
+  if (!pass || val.slice(cut + 1) !== sha_(pass)) { cache.remove('admin:t:' + token); return null; }
+  cache.put('admin:t:' + token, val, ADMIN_SESSION_HOURS * 3600); // keep active sessions alive
+  return val.slice(0, cut);
+}
+
+function sha_(s) {
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8));
+}
+
+/* ---- Sheet ---- */
+
+function productsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('Products');
+  if (!sh) {
+    sh = ss.insertSheet('Products');
+    sh.getRange(1, 1, 1, PRODUCT_FIELDS.length).setValues([PRODUCT_FIELDS.map(f => f[1])])
+      .setFontWeight('bold').setBackground('#0E0E10').setFontColor('#FFFFFF');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+// Reads by header name, so columns can be reordered (or new ones added) in the sheet.
+function readProducts_() {
+  const sh = productsSheet_();
+  const values = sh.getDataRange().getValues();
+  if (values.length < 2) return [];
+  const head = values[0].map(h => String(h).trim());
+  const col = {};
+  PRODUCT_FIELDS.forEach(f => { col[f[0]] = head.indexOf(f[1]); });
+  const out = [];
+  for (let r = 1; r < values.length; r++) {
+    const row = values[r], p = {};
+    PRODUCT_FIELDS.forEach(f => {
+      const v = col[f[0]] >= 0 ? row[col[f[0]]] : '';
+      p[f[0]] = v instanceof Date ? v.toISOString() : String(v === null ? '' : v).trim();
+    });
+    if (!p.id && !p.name) continue;
+    if (!p.id) { p.id = 'P' + (r + 1); }             // a row typed straight into the sheet
+    p.images = p.images ? p.images.split(/[\s,|]+/).filter(Boolean) : [];
+    p.featured = /^(yes|true|1|y)$/i.test(p.featured);
+    p.show_price = !/^(no|false|0|n)$/i.test(p.show_price);
+    p.status = STATUSES.indexOf(p.status) >= 0 ? p.status : (p.status ? p.status : 'Draft');
+    p._row = r + 1;
+    out.push(p);
+  }
+  return out;
+}
+
+function writeRow_(sh, rowIndex, p) {
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(h => String(h).trim());
+  PRODUCT_FIELDS.forEach(f => { if (head.indexOf(f[1]) === -1) head.push(f[1]); });
+  sh.getRange(1, 1, 1, head.length).setValues([head]);
+  const current = rowIndex ? sh.getRange(rowIndex, 1, 1, head.length).getValues()[0] : head.map(() => '');
+  const byHeader = {};
+  PRODUCT_FIELDS.forEach(f => { byHeader[f[1]] = f[0]; });
+  const row = head.map((h, i) => {
+    const key = byHeader[h];
+    if (!key) return current[i];                     // keep any extra columns the client added
+    let v = p[key];
+    if (key === 'images') v = (v || []).join(' | ');
+    if (key === 'featured') v = v ? 'Yes' : 'No';
+    if (key === 'show_price') v = v ? 'Yes' : 'No';
+    if (key === 'created' || key === 'updated') return v ? new Date(v) : '';
+    return safeCell_(v === undefined || v === null ? '' : v);
+  });
+  if (rowIndex) sh.getRange(rowIndex, 1, 1, row.length).setValues([row]);
+  else sh.appendRow(row);
+}
+
+function cleanProduct_(p) {
+  if (!p || typeof p !== 'object') return null;
+  const out = {};
+  Object.keys(PRODUCT_LIMITS).forEach(k => { out[k] = String(p[k] || '').trim().slice(0, PRODUCT_LIMITS[k]); });
+  out.id = String(p.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 30);
+  out.status = STATUSES.indexOf(p.status) >= 0 ? p.status : 'Draft';
+  out.section = SECTIONS.indexOf(p.section) >= 0 ? p.section : 'New';
+  out.show_price = p.show_price !== false;
+  out.featured = p.featured === true;
+  out.sort = /^-?\d{1,6}$/.test(String(p.sort || '').trim()) ? String(p.sort).trim() : '';
+  out.images = (Array.isArray(p.images) ? p.images : [])
+    .map(x => String(x).trim())
+    .filter(x => /^[A-Za-z0-9_-]{20,80}$/.test(x) || /^https:\/\/[^\s"'<>]{8,500}$/.test(x))
+    .slice(0, MAX_IMAGES);
+  if (!out.name) return null;
+  return out;
+}
+
+function adminSave_(input) {
+  const p = cleanProduct_(input);
+  if (!p) return { ok: false, error: 'name_required' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sh = productsSheet_();
+    const all = readProducts_();
+    const existing = p.id ? all.find(x => x.id === p.id) : null;
+    const now = new Date().toISOString();
+    if (existing) {
+      p.created = existing.created || now;
+      p.updated = now;
+      writeRow_(sh, existing._row, p);
+      trashImages_(existing.images.filter(x => p.images.indexOf(x) === -1)); // photos removed in the editor
+    } else {
+      p.id = 'P' + Date.now().toString(36).toUpperCase();
+      p.created = p.updated = now;
+      writeRow_(sh, 0, p);
+    }
+  } finally { lock.releaseLock(); }
+  clearProductCache_();
+  return { ok: true, product: p };
+}
+
+function adminDelete_(id) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const existing = readProducts_().find(x => x.id === id);
+    if (!existing) return { ok: false, error: 'not_found' };
+    productsSheet_().deleteRow(existing._row);
+    trashImages_(existing.images);
+  } finally { lock.releaseLock(); }
+  clearProductCache_();
+  return { ok: true };
+}
+
+/* ---- Photos in Google Drive ---- */
+
+function imageFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('IMAGE_FOLDER_ID');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const folder = DriveApp.createFolder(IMAGE_FOLDER_NAME);
+  props.setProperty('IMAGE_FOLDER_ID', folder.getId());
+  return folder;
+}
+function folderUrl_() {
+  const id = PropertiesService.getScriptProperties().getProperty('IMAGE_FOLDER_ID');
+  return id ? 'https://drive.google.com/drive/folders/' + id : '';
+}
+
+function adminUpload_(req) {
+  const types = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+  if (!types[req.mime] || typeof req.data !== 'string') return { ok: false, error: 'bad_image' };
+  let bytes;
+  try { bytes = Utilities.base64Decode(req.data); } catch (e) { return { ok: false, error: 'bad_image' }; }
+  if (bytes.length < 100 || bytes.length > 8 * 1024 * 1024) return { ok: false, error: 'image_too_large' };
+  // Check the file really is the image type it claims to be.
+  const b = i => (bytes[i] + 256) % 256;
+  const isJpg = b(0) === 0xFF && b(1) === 0xD8;
+  const isPng = b(0) === 0x89 && b(1) === 0x50 && b(2) === 0x4E && b(3) === 0x47;
+  const isWebp = b(0) === 0x52 && b(1) === 0x49 && b(8) === 0x57 && b(9) === 0x45;
+  if (!({ 'image/jpeg': isJpg, 'image/png': isPng, 'image/webp': isWebp })[req.mime]) return { ok: false, error: 'bad_image' };
+
+  const base = String(req.name || 'photo').replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9 _-]/g, '').trim().slice(0, 60) || 'photo';
+  const file = imageFolder_().createFile(Utilities.newBlob(bytes, req.mime, base + '.' + types[req.mime]));
+  try {
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); // so the website can show it
+  } catch (e) {
+    file.setTrashed(true);
+    return { ok: false, error: 'sharing_blocked' };
+  }
+  return { ok: true, id: file.getId() };
+}
+
+// Only photos inside the product image folder are ever moved to the bin (recoverable for 30 days).
+function trashImages_(ids) {
+  const folderId = PropertiesService.getScriptProperties().getProperty('IMAGE_FOLDER_ID');
+  if (!folderId) return;
+  (ids || []).forEach(id => {
+    if (!/^[A-Za-z0-9_-]{20,80}$/.test(id)) return;
+    try {
+      const f = DriveApp.getFileById(id);
+      const parents = f.getParents();
+      while (parents.hasNext()) { if (parents.next().getId() === folderId) { f.setTrashed(true); return; } }
+    } catch (e) { /* already gone */ }
+  });
+}
+
+/* ---- Public product list (website + chat) ---- */
+
+function publicProducts_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('products:public');
+  if (hit) return JSON.parse(hit);
+  const list = readProducts_()
+    .filter(p => p.status === 'Published' || p.status === 'Sold')
+    .map(p => ({
+      id: p.id, status: p.status, section: SECTIONS.indexOf(p.section) >= 0 ? p.section : 'New',
+      category: p.category, name: p.name, brand: p.brand, model: p.model, condition: p.condition,
+      price: p.show_price ? p.price : '', summary: p.summary, description: p.description,
+      specs: p.specs, includes: p.includes, images: p.images, featured: p.featured,
+      sort: p.sort === '' ? 9999 : Number(p.sort) || 0, updated: p.updated
+    }))
+    .sort((a, b) => (a.status === 'Sold') - (b.status === 'Sold') || b.featured - a.featured ||
+                    a.sort - b.sort || String(b.updated).localeCompare(String(a.updated)));
+  try { cache.put('products:public', JSON.stringify(list), 300); } catch (e) { /* over 100 KB: skip caching */ }
+  return list;
+}
+
+function clearProductCache_() { CacheService.getScriptCache().remove('products:public'); }
+
+function stockSummary_() {
+  let list = [];
+  try { list = publicProducts_().filter(p => p.status === 'Published').slice(0, 80); } catch (e) {}
+  if (!list.length) return 'No products are listed on the website right now.';
+  return list.map(p => '- ' + [p.name, [p.brand, p.model].filter(Boolean).join(' '), p.section, p.category,
+    p.condition, p.price ? 'Price: ' + p.price : 'Price on request', p.summary]
+    .filter(Boolean).join(' | ')).join('\n');
+}
+
+// Stops spreadsheet formulas being injected through form or product text.
+function safeCell_(v) {
+  const s = String(v);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
 }

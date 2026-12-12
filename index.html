@@ -227,6 +227,56 @@ footer{padding:90px 0 36px;border-top:1px solid var(--line)}
 
 .reveal{opacity:0;transform:translateY(34px);transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1)}
 .reveal.in{opacity:1;transform:none}
+/* ===== Products from the admin (showroom + pre-owned + detail view) ===== */
+#showroom[hidden]{display:none}
+.po{cursor:pointer;background:var(--color-black)}
+.po .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.po:hover .ph img{transform:scale(1.04)}
+.po .tag{z-index:1}
+.po .tag.sold{background:var(--color-white);color:var(--color-black)}
+.po.is-sold .ph img{filter:grayscale(1) brightness(.6)}
+.po .price{display:block;margin-top:10px;font-weight:500;font-size:15px}
+.po .price.req{font-weight:400;color:var(--color-silver);font-size:14px}
+.po:focus-visible{outline:1px solid var(--color-white);outline-offset:2px}
+.po-more{margin-top:28px;text-align:center}
+.pd{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:32px;background:rgba(14,14,16,.82);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+.pd.open{opacity:1;visibility:visible;transition:opacity .3s}
+.pd-box{position:relative;width:min(1120px,100%);max-height:100%;overflow:auto;display:grid;grid-template-columns:1.1fr 1fr;background:var(--color-black);border:1px solid var(--line);border-radius:8px;transform:translateY(16px);transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+.pd.open .pd-box{transform:none}
+.pd-x{position:absolute;top:12px;right:12px;z-index:2;width:40px;height:40px;border:0;border-radius:4px;background:rgba(14,14,16,.7);color:var(--color-white);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pd-x:hover{background:var(--color-charcoal)}
+.pd-gal{background:#141416;display:flex;flex-direction:column}
+.pd-main{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pd-main img{width:100%;height:100%;object-fit:contain}
+.pd-main .nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:50%;background:rgba(14,14,16,.7);color:var(--color-white);cursor:pointer;font-size:20px}
+.pd-main .nav.prev{left:12px}.pd-main .nav.next{right:12px}
+.pd-thumbs{display:flex;gap:8px;padding:10px;overflow-x:auto}
+.pd-thumbs button{flex:none;width:64px;height:64px;padding:0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:none;cursor:pointer;opacity:.6}
+.pd-thumbs button.on{opacity:1;border-color:var(--color-white)}
+.pd-thumbs img{width:100%;height:100%;object-fit:cover}
+.pd-info{padding:44px 40px 36px;display:flex;flex-direction:column;gap:16px}
+.pd-info h2{font-size:clamp(26px,2.6vw,34px)}
+.pd-info .sub{color:var(--color-silver);font-size:15px;margin-top:-8px}
+.pd-tags{display:flex;gap:8px;flex-wrap:wrap}
+.pd-tags span{font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;border-radius:4px;border:1px solid var(--color-charcoal);color:var(--color-silver)}
+.pd-tags .sold{background:var(--color-white);border-color:var(--color-white);color:var(--color-black)}
+.pd-price{font:500 24px var(--font-heading)}
+.pd-price.req{font:400 15px var(--font-body);color:var(--color-silver)}
+.pd-desc{color:var(--color-silver);font-size:15px}
+.pd-desc p+p{margin-top:10px}
+.pd-info h4{font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--color-silver);margin-top:8px}
+.pd-specs{display:grid;grid-template-columns:auto 1fr;font-size:14px;border-top:1px solid var(--line)}
+.pd-specs dt,.pd-specs dd{padding:9px 0;border-bottom:1px solid var(--line)}
+.pd-specs dt{color:var(--color-silver);padding-right:20px}
+.pd-specs .full{grid-column:1/-1;color:var(--color-white)}
+.pd-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.pd-acts .btn{padding:13px 20px;font-size:15px}
+@media(max-width:900px){
+  .pd{padding:0}
+  .pd-box{grid-template-columns:1fr;border:0;border-radius:0;height:100%;max-height:none;align-content:start}
+  .pd-info{padding:28px 24px 40px}
+}
+
 /* ===== AI chat: Audio Advisor ===== */
 .cx-launch{position:fixed;right:24px;bottom:24px;z-index:60;display:flex;align-items:center;gap:10px;height:52px;padding:0 20px 0 16px;border:0;border-radius:26px;background:var(--color-plum);color:var(--color-white);font:500 14px var(--font-body);letter-spacing:.02em;cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .5s,transform .5s,bottom .4s cubic-bezier(.2,.7,.2,1)}
 body.site-live .cx-launch{opacity:1;transform:none;pointer-events:auto}
@@ -270,6 +320,7 @@ body.chat-open .cx-panel{opacity:1;transform:none;pointer-events:auto;visibility
 .cx-send{width:36px;height:36px;flex:none;border:0;border-radius:4px;background:var(--color-plum);color:var(--color-white);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .cx-send:disabled{background:var(--color-charcoal);cursor:default}
 .cx-foot{padding:8px 16px 12px;font-size:11px;color:var(--color-silver);text-align:center;flex:none}
+@media(max-width:1100px) and (min-width:901px){.po-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){
   .cx-launch{right:16px;bottom:16px;width:52px;padding:0;justify-content:center}
   .cx-launch span{display:none}
@@ -506,6 +557,18 @@ body.chat-open .cx-panel{opacity:1;transform:none;pointer-events:auto;visibility
   </div>
 </section>
 
+<!-- ================= SHOWROOM (products added in admin.html, section "New") ================= -->
+<section class="block" id="showroom" hidden>
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div><span class="label">In the Showroom</span><h2>Ready to audition.</h2></div>
+      <p>Selected equipment available now. Book a listening session or ask us for pricing and availability.</p>
+    </div>
+    <div class="po-grid" id="showroomGrid"></div>
+    <div class="po-more" id="showroomMore" hidden><button class="btn btn-ghost" type="button">Show all <span class="arr">→</span></button></div>
+  </div>
+</section>
+
 <!-- ================= HOME THEATRE ================= -->
 <section class="block" id="theatre">
   <div class="wrap split">
@@ -538,9 +601,9 @@ body.chat-open .cx-panel{opacity:1;transform:none;pointer-events:auto;visibility
   <div class="wrap">
     <div class="sec-head reveal">
       <div><span class="label">Certified Pre-Owned</span><h2>Proven equipment, honestly graded.</h2></div>
-      <p>Every pre-owned piece is bench-tested, cleaned and covered by our warranty. Sample listings shown. Replace them with live stock.</p>
+      <p>Every pre-owned piece is bench-tested, cleaned and covered by our warranty.<span id="poSample"> Sample listings shown. Add live stock in the admin page.</span></p>
     </div>
-    <div class="po-grid">
+    <div class="po-grid" id="preownedGrid">
       <div class="po reveal"><div class="ph"><span class="tag">Excellent</span><svg viewBox="0 0 60 120" fill="none" stroke="#B3B5B8"><rect x="5" y="2" width="50" height="116" rx="5"/><circle cx="30" cy="25" r="8"/><circle cx="30" cy="62" r="17"/><circle cx="30" cy="96" r="14"/></svg></div>
         <div class="info"><span class="cat">Floorstanding Speakers</span><h3>Reference Tower Pair</h3><span class="cond">Walnut · original boxes · 4 years</span><br><a class="ask textlink" href="#contact" data-interest="Pre-Owned: Reference Tower Pair">Enquire price →</a></div></div>
       <div class="po reveal"><div class="ph"><span class="tag">Mint</span><svg viewBox="0 0 140 80" fill="none" stroke="#B3B5B8"><rect x="2" y="20" width="136" height="50" rx="3"/><circle cx="30" cy="45" r="12"/><circle cx="110" cy="45" r="12"/><path d="M40 20v-12M60 20v-16M80 20v-16M100 20v-12"/></svg></div>
@@ -550,6 +613,7 @@ body.chat-open .cx-panel{opacity:1;transform:none;pointer-events:auto;visibility
       <div class="po reveal"><div class="ph"><span class="tag">Excellent</span><svg viewBox="0 0 140 60" fill="none" stroke="#B3B5B8"><rect x="2" y="10" width="136" height="40" rx="3"/><rect x="14" y="22" width="50" height="10"/><circle cx="112" cy="30" r="10"/></svg></div>
         <div class="info"><span class="cat">AV Processor</span><h3>16-Channel Atmos Processor</h3><span class="cond">Latest firmware · remote included</span><br><a class="ask textlink" href="#contact" data-interest="Pre-Owned: 16-ch AV Processor">Enquire price →</a></div></div>
     </div>
+    <div class="po-more" id="preownedMore" hidden><button class="btn btn-ghost" type="button">Show all <span class="arr">→</span></button></div>
     <div class="po-cta">
       <div class="reveal"><span class="label">Sell or Trade-In</span><h3>Upgrading?</h3><p>We buy outright, accept consignments and offer trade-in credit toward your next system.</p><a href="#contact" class="btn btn-ghost" data-form="sell">Get a Valuation <span class="arr">→</span></a></div>
       <div class="reveal"><span class="label">Our Standard</span><h3>Tested. Warrantied. Honest.</h3><p>Each listing states its true condition, test results and what is included. Demos are available by appointment.</p><a href="#contact" class="btn btn-ghost" data-form="product">Ask About Stock <span class="arr">→</span></a></div>
@@ -710,6 +774,13 @@ body.chat-open .cx-panel{opacity:1;transform:none;pointer-events:auto;visibility
   </div>
 </footer>
 
+<div class="pd" id="pd" role="dialog" aria-modal="true" aria-labelledby="pdName" aria-hidden="true">
+  <div class="pd-box">
+    <button class="pd-x" id="pdClose" type="button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="pd-gal"><div class="pd-main" id="pdMain"></div><div class="pd-thumbs" id="pdThumbs"></div></div>
+    <div class="pd-info" id="pdInfo"></div>
+  </div>
+</div>
 <button class="cx-launch" id="cxLaunch" type="button" aria-haspopup="dialog" aria-controls="cxPanel" aria-label="Chat with our Audio Advisor">
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11.2 6.5L4 20l1.1-4.3A7.5 7.5 0 1 1 20 12.5z"/><path d="M9 11v3M12 9.5v6M15 11v3"/></svg>
   <span>Audio Advisor</span>
@@ -1178,7 +1249,8 @@ function heroLive() {
 (async function intro() {
   const loader = document.getElementById('loader');
   const seen = INTRO_ONCE_PER_SESSION && sessionStorage.getItem('cx_intro');
-  if (reduceMotion || seen) { loader.remove(); heroLive(); return; }
+  // A shared product link goes straight to the product, without the countdown.
+  if (reduceMotion || seen || location.hash.startsWith('#product-')) { loader.remove(); heroLive(); return; }
   sessionStorage.setItem('cx_intro', '1');
 
   let skipped = false;
@@ -1296,16 +1368,17 @@ function showForm(id) {
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => showForm(t.dataset.tab));
 
+function prefillInterest(interest) {
+  document.getElementById('productField').value = interest;
+  const sel = document.querySelector('#product select[name=category]');
+  if (interest.startsWith('Pre-Owned')) sel.value = 'Certified Pre-Owned';
+  else { const m = [...sel.options].find(o => o.value && interest.toLowerCase().includes(o.text.toLowerCase().split(' ')[0])); if (m) sel.value = m.text; }
+}
 document.querySelectorAll('[data-form],[data-interest]').forEach(a => a.addEventListener('click', () => {
   const interest = a.dataset.interest;
   const form = a.dataset.form || (interest ? 'product' : null);
   if (form) showForm(form);
-  if (interest) {
-    document.getElementById('productField').value = interest;
-    const sel = document.querySelector('#product select[name=category]');
-    if (interest.startsWith('Pre-Owned')) sel.value = 'Certified Pre-Owned';
-    else { const m = [...sel.options].find(o => o.value && interest.toLowerCase().includes(o.text.toLowerCase().split(' ')[0])); if (m) sel.value = m.text; }
-  }
+  if (interest) prefillInterest(interest);
 }));
 
 document.querySelectorAll('form.lead').forEach(form => form.addEventListener('submit', async e => {
@@ -1514,6 +1587,151 @@ const Chat = (() => {
   redraw(); launch.setAttribute('aria-expanded', 'false');
   if (sessionStorage.getItem('cx_chat_open')) open();
   return { open, close, ask };
+})();
+
+/* =========================================================
+   7. PRODUCTS: published in admin.html, read from Google Apps Script
+   ========================================================= */
+const Products = (() => {
+  const SHOW_FIRST = 8;                     // cards per section before "Show all"
+  const pd = document.getElementById('pd'), pdMain = document.getElementById('pdMain'),
+        pdThumbs = document.getElementById('pdThumbs'), pdInfo = document.getElementById('pdInfo');
+  let all = [], current = null, shot = 0, lastFocus = null;
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const img = (id, w) => /^https?:/.test(id) ? id : 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w;
+  const fallback = (id, w) => /^https?:/.test(id) ? '' : 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(id) + '=w' + w;
+  const imgTag = (id, w, alt, extra = '') =>
+    `<img src="${esc(img(id, w))}" data-fb="${esc(fallback(id, w))}" alt="${esc(alt)}" loading="lazy" decoding="async" ${extra}>`;
+  const sub = p => [p.brand, p.model].filter(Boolean).join(' ');
+  const PLACEHOLDER = '<svg viewBox="0 0 60 60" fill="none" stroke="#3F4042" stroke-width="1.2" style="width:34%"><rect x="6" y="12" width="48" height="36" rx="3"/><circle cx="22" cy="26" r="5"/><path d="M54 42 38 28 14 48"/></svg>';
+
+  function card(p) {
+    const sold = p.status === 'Sold';
+    const tag = sold ? '<span class="tag sold">Sold</span>' : (p.condition ? `<span class="tag">${esc(p.condition)}</span>` : '');
+    const price = sold ? '' : p.price ? `<span class="price">${esc(p.price)}</span>` : '<span class="price req">Price on request</span>';
+    return `<div class="po${sold ? ' is-sold' : ''}" role="button" tabindex="0" data-pid="${esc(p.id)}" aria-label="${esc(p.name)}, view details">
+      <div class="ph">${tag}${p.images[0] ? imgTag(p.images[0], 700, p.name) : PLACEHOLDER}</div>
+      <div class="info"><span class="cat">${esc(p.category || p.section)}</span><h3>${esc(p.name)}</h3>
+        <span class="cond">${esc([sub(p), p.summary].filter(Boolean).join(' · '))}</span>${price}<br>
+        <span class="ask textlink">View details →</span></div></div>`;
+  }
+
+  function fill(gridId, moreId, list) {
+    const grid = document.getElementById(gridId), more = document.getElementById(moreId);
+    grid.innerHTML = list.slice(0, SHOW_FIRST).map(card).join('');
+    more.hidden = list.length <= SHOW_FIRST;
+    more.querySelector('button').onclick = () => { grid.innerHTML = list.map(card).join(''); more.hidden = true; wire(grid); };
+    wire(grid);
+  }
+  function wire(root) {
+    root.querySelectorAll('img[data-fb]').forEach(i => i.addEventListener('error', () => { if (i.dataset.fb) { i.src = i.dataset.fb; i.dataset.fb = ''; } }));
+  }
+
+  function render(list) {
+    all = Array.isArray(list) ? list.filter(p => p && p.id && p.name).map(p => Object.assign({ images: [] }, p)) : [];
+    const fresh = all.filter(p => p.section !== 'Pre-Owned'), used = all.filter(p => p.section === 'Pre-Owned');
+    if (fresh.length) { document.getElementById('showroom').hidden = false; fill('showroomGrid', 'showroomMore', fresh); }
+    if (used.length) { document.getElementById('poSample').remove(); fill('preownedGrid', 'preownedMore', used); }
+    document.querySelectorAll('#showroom .reveal').forEach(el => io.observe(el));
+    openFromHash();
+  }
+
+  // Click or Enter on a card opens the detail view.
+  document.addEventListener('click', e => { const c = e.target.closest('[data-pid]'); if (c) open(c.dataset.pid); });
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-pid]')) { e.preventDefault(); open(e.target.dataset.pid); } });
+
+  function lines(text) { return String(text || '').split(/\n+/).map(s => s.trim()).filter(Boolean); }
+  function specs(text) {
+    const l = lines(text); if (!l.length) return '';
+    return '<h4>Specifications</h4><dl class="pd-specs">' + l.map(x => {
+      const m = x.match(/^([^:]{1,40}):\s*(.+)$/);
+      return m ? `<dt>${esc(m[1])}</dt><dd>${esc(m[2])}</dd>` : `<dd class="full">${esc(x)}</dd>`;
+    }).join('') + '</dl>';
+  }
+
+  function show(i) {
+    const ims = current.images;
+    shot = (i + ims.length) % ims.length;
+    pdMain.innerHTML = imgTag(ims[shot], 1600, current.name, 'loading="eager"') +
+      (ims.length > 1 ? '<button class="nav prev" type="button" aria-label="Previous photo">‹</button><button class="nav next" type="button" aria-label="Next photo">›</button>' : '');
+    pdThumbs.querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k === shot));
+    wire(pdMain);
+  }
+
+  function open(id) {
+    const p = all.find(x => x.id === id); if (!p) return;
+    current = p; lastFocus = document.activeElement;
+    const sold = p.status === 'Sold';
+    if (p.images.length) {
+      pdThumbs.innerHTML = p.images.length > 1 ? p.images.map((im, k) => `<button type="button" data-shot="${k}" aria-label="Photo ${k + 1}">${imgTag(im, 200, '')}</button>`).join('') : '';
+      wire(pdThumbs); show(0);
+    } else { pdMain.innerHTML = PLACEHOLDER; pdThumbs.innerHTML = ''; }
+    pdInfo.innerHTML = `
+      <span class="label">${esc(p.section === 'Pre-Owned' ? 'Certified Pre-Owned' : 'In the Showroom')}${p.category ? ' · ' + esc(p.category) : ''}</span>
+      <h2 id="pdName">${esc(p.name)}</h2>
+      ${sub(p) ? `<div class="sub">${esc(sub(p))}</div>` : ''}
+      <div class="pd-tags">${sold ? '<span class="sold">Sold</span>' : ''}${p.condition ? `<span>${esc(p.condition)}</span>` : ''}</div>
+      ${sold ? '' : p.price ? `<div class="pd-price">${esc(p.price)}</div>` : '<div class="pd-price req">Price on request</div>'}
+      ${p.summary ? `<div class="pd-desc"><p>${esc(p.summary)}</p></div>` : ''}
+      ${lines(p.description).length ? `<div class="pd-desc">${lines(p.description).map(l => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
+      ${specs(p.specs)}
+      ${p.includes ? `<h4>What's included</h4><div class="pd-desc"><p>${esc(p.includes)}</p></div>` : ''}
+      <div class="pd-acts">
+        <button class="btn btn-primary" type="button" data-act="enquire">${sold ? 'Ask about similar pieces' : 'Enquire about this'} <span class="arr">→</span></button>
+        <button class="btn btn-ghost" type="button" data-act="chat">Ask the Audio Advisor</button>
+        <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hi Cinexphere, I am interested in the ' + p.name + (sub(p) ? ' (' + sub(p) + ')' : '') + '. ' + location.origin + location.pathname + '#product-' + p.id)}">WhatsApp</a>
+      </div>`;
+    pd.classList.add('open'); pd.setAttribute('aria-hidden', 'false'); document.body.classList.add('locked');
+    pdInfo.scrollTop = 0; pd.querySelector('.pd-box').scrollTop = 0;
+    history.replaceState(null, '', '#product-' + p.id);
+    setTimeout(() => document.getElementById('pdClose').focus({ preventScroll: true }), 50);
+  }
+  function close() {
+    if (!pd.classList.contains('open')) return;
+    pd.classList.remove('open'); pd.setAttribute('aria-hidden', 'true'); document.body.classList.remove('locked');
+    if (location.hash.startsWith('#product-')) history.replaceState(null, '', location.pathname + location.search);
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  }
+
+  pdThumbs.addEventListener('click', e => { const b = e.target.closest('[data-shot]'); if (b) show(+b.dataset.shot); });
+  pdMain.addEventListener('click', e => { if (e.target.closest('.prev')) show(shot - 1); if (e.target.closest('.next')) show(shot + 1); });
+  pd.addEventListener('click', e => {
+    if (e.target === pd) return close();
+    const a = e.target.closest('[data-act]'); if (!a || !current) return;
+    const p = current;
+    if (a.dataset.act === 'enquire') {
+      close(); showForm('product');
+      prefillInterest((p.section === 'Pre-Owned' ? 'Pre-Owned: ' : '') + p.name + (sub(p) ? ' (' + sub(p) + ')' : ''));
+      document.getElementById('contact').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+    } else if (a.dataset.act === 'chat') {
+      close(); Chat.open(); Chat.ask('Tell me more about the ' + p.name + (sub(p) ? ' (' + sub(p) + ')' : '') + '.');
+    }
+  });
+  document.getElementById('pdClose').onclick = close;
+  addEventListener('keydown', e => {
+    if (!pd.classList.contains('open')) return;
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    if (e.key === 'ArrowLeft' && current && current.images.length > 1) show(shot - 1);
+    if (e.key === 'ArrowRight' && current && current.images.length > 1) show(shot + 1);
+  }, true);
+
+  // Links like yoursite.com/#product-P123 open that product directly (used by the WhatsApp share text).
+  function openFromHash() { const m = location.hash.match(/^#product-([A-Za-z0-9-]+)$/); if (m) open(m[1]); }
+  addEventListener('hashchange', openFromHash);
+
+  async function load() {
+    if (SCRIPT_URL.startsWith('PASTE')) return;      // not connected: the sample listings stay
+    const KEY = 'cx_products';
+    try { const c = JSON.parse(sessionStorage.getItem(KEY)); if (c && Date.now() - c.t < 300000) return render(c.list); } catch (e) {}
+    try {
+      const r = await fetch(SCRIPT_URL + '?action=products');
+      const out = await r.json();
+      if (out && out.ok) { render(out.products); try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), list: out.products })); } catch (e) {} }
+    } catch (e) { /* offline or not deployed yet: keep the sample listings */ }
+  }
+  load();
+  return { open, close, render };
 })();
 </script>
 </body>

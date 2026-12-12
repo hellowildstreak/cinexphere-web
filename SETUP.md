@@ -2,9 +2,10 @@
 
 Files:
 - `index.html`: the whole website (HTML, CSS and JS in one file)
+- `admin.html`: the admin page where staff sign in to add products and upload photos
 - `assets/cinexphere-logo-white.png`: the logo used on the site (white wordmark with a plum X, no grey band). It's also built into `index.html`.
 - `assets/cinexphere-logo.png`: the original logo with the charcoal band, kept for reference
-- `google-apps-script.gs`: the backend. It saves form leads to Google Sheets, sends email alerts, and runs the AI chat (Audio Advisor)
+- `google-apps-script.gs`: the backend. It saves form leads to Google Sheets, sends email alerts, runs the AI chat (Audio Advisor), and stores products and their photos
 
 ## 1. Connect the forms to Google Sheets and email (about 5 minutes)
 
@@ -33,12 +34,12 @@ If you edit the script later, publish the changes with **Deploy → Manage deplo
 Search `index.html` for these and replace them:
 - `+91 00000 00000`, `910000000000` (WhatsApp, also set `WHATSAPP_NUMBER` in the config block), `hello@cinexphere.example`, `[Your address here]`
 - the same contact details and hours in `BUSINESS_INFO` in `google-apps-script.gs`, so the chat gives the right answers
-- the pre-owned sample listings in the `#preowned` section: swap in real stock
+- the pre-owned sample listings in the `#preowned` section. You don't need to edit these by hand: as soon as you publish a pre-owned product in the admin page (section 8), it replaces them.
 - the home theatre package names (Essential / Signature / Reference)
 - budget ranges, which are currently in ₹
 
 ## 3. Hosting
-This is a static site. The logo is built into `index.html`, so that one file is all you need to upload, unless you add your own music to `assets/` (then upload that folder too). Upload it to Netlify (drag and drop), Vercel, GitHub Pages, Hostinger, or any cPanel host.
+This is a static site. Upload `index.html` and `admin.html` (the logo is built into both). If you add your own music to `assets/`, upload that folder too. Upload it to Netlify (drag and drop), Vercel, GitHub Pages, Hostinger, or any cPanel host.
 
 ## 4. Landing page settings
 These settings sit at the top of the `<script>` in `index.html`:
@@ -104,3 +105,45 @@ To control cost further, also set a monthly spend limit in the Anthropic Console
 - Any link with `data-chat` opens the advisor. Example: `<a href="#" data-chat="What does Dolby Atmos need?">Ask</a>` opens the chat and asks that question. `data-chat=""` opens it empty. The Contact section has one ("Ask our Audio Advisor").
 - The floating WhatsApp button has been replaced by the chat button. WhatsApp is still in the chat header, in the chat's handoff buttons, and in the footer.
 - Privacy: tell visitors in your privacy policy that chat messages are processed by an AI provider (Anthropic) and that the details they choose to share are stored in your Google Sheet.
+
+## 8. Admin page: products and photos
+
+Staff manage products at **yoursite.com/admin.html**. They sign in, then:
+- **add a product**: photos, name, New or Pre-Owned, category, brand, model, condition, price (shown or hidden), a short description, a full description, specifications, what's included, and whether it's featured
+- **upload photos** by dragging them in or choosing them, on a computer or a phone. Up to 12 per product. Large photos are resized automatically before upload. The first photo is the cover; photos can be reordered or removed.
+- **publish, save as draft, or mark as sold**. Drafts are not shown on the website. Sold items stay on the site with a "Sold" label until they're deleted, which shows visitors that stock moves.
+- **edit or delete** products. Deleting a product, or removing a photo, moves the photo to the Google Drive bin, where it can be recovered for 30 days.
+
+Where things are stored:
+- Product details go in a **Products** tab in the same Google Sheet as the leads. You can also edit products directly in that tab; the admin page and website read from it.
+- Photos go in a Google Drive folder called **Cinexphere Product Images**, created automatically on the first upload. Each photo is shared as "anyone with the link can view", so the website can show it. Nothing else in your Drive is shared or changed.
+
+### Set up the admin account (about 3 minutes, after section 1)
+1. In Apps Script, open **Project Settings** (gear icon) → **Script properties** → **Add script property** twice:
+   - `ADMIN_USERNAME`: for example `cinexphere`
+   - `ADMIN_PASSWORD`: a strong password of **at least 10 characters**. Use a password manager.
+2. Paste in the latest `google-apps-script.gs`, then publish a new version: **Deploy → Manage deployments → Edit → Version: New version → Deploy**. Approve the new **Google Drive** permission when asked; it's needed to save photos.
+3. Open `admin.html`, find this line near the bottom, and paste the same Web App URL you used in `index.html`:
+   ```js
+   const SCRIPT_URL = 'PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
+   ```
+4. Upload `admin.html` with the site, open it, and sign in.
+
+### On the website
+- Published **New** products appear in a new **In the Showroom** section, after Collections. The section stays hidden until there's at least one.
+- Published **Pre-Owned** products replace the sample listings in the Certified Pre-Owned section.
+- Featured products show first. You can also set a sort order (lower numbers first). After that, the most recently updated show first. Each section shows 8 products, then a "Show all" button.
+- Clicking a product opens a detail view with a photo gallery, price (or "Price on request"), description, specifications and what's included. Visitors can:
+  - **Enquire**, which opens the product form already filled in
+  - **Ask the Audio Advisor** about the product
+  - **WhatsApp you**, with a link to that product
+- Every product has its own link (for example `yoursite.com/#product-P1ABC`). Visitors who open a product link skip the countdown intro. Use these links in Instagram or WhatsApp posts.
+- The Audio Advisor knows your published stock and listed prices, so it can answer "do you have any floorstanding speakers?"
+- Changes appear on the website within about 5 minutes (the list is cached for speed).
+
+### Security notes
+- Change the username or password at any time in Script properties. Changing the password signs everyone out straight away.
+- After 8 wrong sign-in attempts, sign-in pauses for 15 minutes. Admins are signed out after 6 hours without activity.
+- Anyone who can edit the Google Sheet or the Apps Script can see the password in Script properties, so share edit access only with people you trust.
+- `admin.html` is hidden from search engines. It's harmless without the password, but don't link to it from the website.
+- **Google Workspace accounts:** some organisations block "anyone with the link" sharing. If uploads fail with a message about link sharing, use a Google account that allows it, or ask the Workspace admin to allow link sharing for this account.
