@@ -292,7 +292,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const imgUrl = (id, w = 600) => /^https?:/.test(id) ? id : 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w;
 const imgFallback = (id, w = 600) => 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(id) + '=w' + w;
 
-let token = sessionStorage.getItem('cx_admin') || '';
+const store = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }, del(k) { try { sessionStorage.removeItem(k); } catch (e) {} } };
+let token = store.get('cx_admin') || '';
 let products = [];
 
 async function api(action, data = {}) {
@@ -314,7 +315,7 @@ function showLogin(message) {
   const m = $('loginMsg'); m.textContent = message || ''; m.classList.toggle('err', !!message);
   setTimeout(() => $('loginForm').username.focus(), 30);
 }
-function signedOut() { token = ''; sessionStorage.removeItem('cx_admin'); showLogin(ERR.signed_out); }
+function signedOut() { token = ''; store.del('cx_admin'); showLogin(ERR.signed_out); }
 
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
@@ -323,10 +324,10 @@ $('loginForm').onsubmit = async e => {
   const r = await api('admin_login', { username: f.username.value, password: f.password.value });
   btn.disabled = false; btn.textContent = 'Sign in';
   if (!r.ok) { m.textContent = errText(r.error); m.classList.add('err'); f.password.select(); return; }
-  token = r.token; sessionStorage.setItem('cx_admin', token); f.reset();
+  token = r.token; store.set('cx_admin', token); f.reset();
   openApp();
 };
-$('logout').onclick = async () => { await api('admin_logout'); token = ''; sessionStorage.removeItem('cx_admin'); showLogin(); };
+$('logout').onclick = async () => { await api('admin_logout'); token = ''; store.del('cx_admin'); showLogin(); };
 
 /* ---------------- Product list ---------------- */
 async function openApp() {

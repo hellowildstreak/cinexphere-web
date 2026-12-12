@@ -822,6 +822,12 @@ const MUSIC_URL = '';
 const WHATSAPP_NUMBER = '910000000000';
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Session storage can be blocked (private modes, embedded previews): never let that break the page.
+const store = {
+  get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+};
 document.getElementById('yr').textContent = new Date().getFullYear();
 
 /* =========================================================
@@ -1176,13 +1182,13 @@ const Sound = (() => {
     btn.setAttribute('aria-pressed', v);
     btnTxt.textContent = v ? 'Sound on' : 'Sound off';
     if (hint) hint.textContent = v ? HINT_ON : HINT_OFF;
-    sessionStorage.setItem('cx_sound', v ? '1' : '0');
+    store.set('cx_sound', v ? '1' : '0');
   }
 
   btn.addEventListener('click', e => { e.stopPropagation(); setOn(!on); });
   hero.addEventListener('pointerdown', e => {
     if (e.target.closest('a,button')) return;
-    if (!on && sessionStorage.getItem('cx_sound') !== '0') setOn(true);
+    if (!on && store.get('cx_sound') !== '0') setOn(true);
     else if (on && engine) engine.stab();
   });
   new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; }, { threshold: .15 }).observe(hero);
@@ -1248,10 +1254,10 @@ function heroLive() {
    ========================================================= */
 (async function intro() {
   const loader = document.getElementById('loader');
-  const seen = INTRO_ONCE_PER_SESSION && sessionStorage.getItem('cx_intro');
+  const seen = INTRO_ONCE_PER_SESSION && store.get('cx_intro');
   // A shared product link goes straight to the product, without the countdown.
   if (reduceMotion || seen || location.hash.startsWith('#product-')) { loader.remove(); heroLive(); return; }
-  sessionStorage.setItem('cx_intro', '1');
+  store.set('cx_intro', '1');
 
   let skipped = false;
   document.getElementById('skip').onclick = () => { skipped = true; };
@@ -1563,11 +1569,11 @@ const Chat = (() => {
   function open() {
     document.body.classList.add('chat-open'); launch.setAttribute('aria-expanded', 'true');
     scroll(); setTimeout(() => input.focus({ preventScroll: true }), 50);
-    sessionStorage.setItem('cx_chat_open', '1');
+    store.set('cx_chat_open', '1');
   }
   function close() {
     document.body.classList.remove('chat-open'); launch.setAttribute('aria-expanded', 'false');
-    sessionStorage.removeItem('cx_chat_open');
+    store.del('cx_chat_open');
     if (panel.contains(document.activeElement)) launch.focus({ preventScroll: true });
   }
 
@@ -1585,7 +1591,7 @@ const Chat = (() => {
   document.querySelectorAll('[data-chat]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); open(); if (a.dataset.chat) ask(a.dataset.chat); }));
 
   redraw(); launch.setAttribute('aria-expanded', 'false');
-  if (sessionStorage.getItem('cx_chat_open')) open();
+  if (store.get('cx_chat_open')) open();
   return { open, close, ask };
 })();
 
