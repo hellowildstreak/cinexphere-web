@@ -39,7 +39,21 @@ Search `index.html` for these and replace them:
 - budget ranges, which are currently in ₹
 
 ## 3. Hosting
-This is a static site. Upload `index.html` and `admin.html` (the logo is built into both). If you add your own music to `assets/`, upload that folder too. Upload it to Netlify (drag and drop), Vercel, GitHub Pages, Hostinger, or any cPanel host.
+This is a static site with no build step. It is set up for **Vercel**, connected to the GitHub repository, so every change pushed to `main` goes live automatically.
+
+**First deploy (about 5 minutes):**
+1. Go to **vercel.com** and choose **Sign Up → Continue with GitHub** (or sign in).
+2. Click **Add New… → Project**. Under "Import Git Repository", find **Cinexphere** and click **Import**. If it isn't listed, click **Adjust GitHub App Permissions** and give Vercel access to the repository.
+3. Leave the settings as they are: Framework Preset **Other**, no build command, root directory `./`. Click **Deploy**.
+4. After about a minute you get a live address such as `https://cinexphere.vercel.app`. The admin page is at `/admin`.
+
+**Own domain:** in the Vercel project, open **Settings → Domains**, add the domain (for example `cinexphere.com`), and follow the DNS instructions Vercel shows at the company where the domain was bought.
+
+What the repository sets up for Vercel:
+- `vercel.json`: short addresses (`/admin` instead of `/admin.html`), basic security headers, and an admin page that search engines skip and other sites can't embed.
+- `.vercelignore`: keeps `SETUP.md`, `README.md`, `google-apps-script.gs` and the sound demo in the repository but off the public website.
+
+Other hosts (Netlify, Hostinger, any cPanel host) work too: upload `index.html`, `admin.html` and the `assets` folder. The logo is built into both pages.
 
 ## 4. Landing page settings
 These settings sit at the top of the `<script>` in `index.html`:
