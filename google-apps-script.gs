@@ -69,7 +69,9 @@ const IMAGE_FOLDER_NAME = 'Cinexphere Product Images'; // created in your Google
 function doPost(e) {
   // The chat and the admin page send JSON as text/plain (this avoids a CORS preflight);
   // the lead forms send form data.
-  if (e && e.postData && e.postData.type === 'text/plain') {
+  // The type may arrive with a charset ("text/plain;charset=utf-8"), so match the start only.
+  const type = String((e && e.postData && e.postData.type) || '').toLowerCase();
+  if (type.indexOf('text/plain') === 0 || type.indexOf('application/json') === 0) {
     let out;
     try {
       const raw = e.postData.contents || '';

@@ -266,7 +266,7 @@ legend{font:500 12px var(--font-body);letter-spacing:.12em;text-transform:upperc
 /* =========================================================
    CONFIG: paste the same Web App URL as in index.html (see SETUP.md)
    ========================================================= */
-const SCRIPT_URL = 'PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby7vc9hThPvBjFl3h7v0O2m5OJM66-oLbN1_-kf4jdivSro5DIYCkDYxj02TUBnAdTH1w/exec';
 const MAX_PHOTOS = 12;
 const PHOTO_MAX_EDGE = 2000;     // pixels; larger photos are scaled down before upload
 
@@ -284,6 +284,9 @@ const ERR = {
   name_required: 'Add a product name.',
   not_found: 'That product no longer exists. Refresh the list.',
   network: 'Could not reach the server. Check your connection and try again.',
+  bad_endpoint: 'The Apps Script did not answer as expected. Check that SCRIPT_URL is the Web app URL ending in /exec, and that the deployment runs as "Me" with access for "Anyone".',
+  old_script: 'The deployed Apps Script is an older version without the admin code. Paste in the latest google-apps-script.gs, then Deploy → Manage deployments → Edit → New version.',
+  server_error: 'The Apps Script hit an error. Open Apps Script → Executions to see the details.',
   default: 'Something went wrong. Please try again.'
 };
 const errText = c => ERR[c] || ERR.default;
@@ -298,13 +301,18 @@ let products = [];
 
 async function api(action, data = {}) {
   if (SCRIPT_URL.startsWith('PASTE')) return { ok: false, error: 'not_configured' };
+  let r;
   try {
-    const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(Object.assign({ action, token }, data)) });
-    const out = await r.json();
-    if (!out.ok && out.error === 'signed_out' && action !== 'admin_login') signedOut();
-    return out;
   } catch (e) { return { ok: false, error: 'network' }; }
+  let out;
+  try { out = JSON.parse(await r.text()); }
+  catch (e) { return { ok: false, error: 'bad_endpoint' }; }  // an HTML page: wrong URL or deployment access
+  if (out && out.result) return { ok: false, error: 'old_script' };  // answered as a lead form: admin code not deployed
+  if (!out || typeof out !== 'object') return { ok: false, error: 'bad_endpoint' };
+  if (!out.ok && out.error === 'signed_out' && action !== 'admin_login') signedOut();
+  return out;
 }
 
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
